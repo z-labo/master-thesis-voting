@@ -75,6 +75,12 @@
     gap: 10px;
     align-items: start;
   }
+  .card.pending {
+    background: #fff0f0;
+    box-shadow: inset 4px 0 #c32732;
+  }
+  .pending .scorebox label { color: #b01825; font-weight: 700; }
+  .pending select.score-select { border-color: #c32732; }
   .line1 {
     font-size: 16px;
     font-weight: 600;
@@ -166,7 +172,7 @@
 </head>
 
 <body>
-<script src="app.js?v=r8-03"></script>
+<script src="app.js?v=r8-04"></script>
 <section id="intro" style="max-width:540px;margin:12vh auto;padding:28px">
 <small>宇都宮大学　光工学プログラム　令和8年度</small>
 <h1>修士論文発表会 · 教員評価</h1>
@@ -174,7 +180,7 @@
 <form id="begin" hidden><label>評価者氏名（スペースの有無は問いません）<input name="judge" required maxlength="60" autocomplete="off" style="display:block;font-size:18px;padding:12px;margin:12px 0;width:90%"></label>
 <button style="background:#154879;color:white;padding:12px 24px;border-radius:6px">評価を始める</button></form></section>
 <div id="page" hidden>
-    <header><button onclick="localStorage.removeItem('r8:lastJudge');location.reload()" >氏名を変更</button>
+    <header>
       <div>
         <h1>令和8年度 宇都宮大学大学院 光工学プログラム 修士論文発表会</h1>
         <h1>採点システム（教員用）</h1>
@@ -190,7 +196,6 @@
       • 各発表について、0〜5の整数で採点してください。採点が完了しましたら、必ず「提出」をお願いします。<br>
       <span style="color: #e00000; font-weight: bold;">• 研究室のメンバーに対しては「評価しない」を選択してください。</span><br>
       • 採点内容はブラウザのローカルストレージに自動保存されます（ブラウザを閉じて再度開いても記録は残ります）。<br>
-      • 変更した項目のみ提出します。氏名と下書きはこのブラウザに保存されます。<br>
       • 姓と名の間のスペースは全角・半角ともに無視されます。<br>
       • アップロードに失敗したらページを更新（F5）してから再度アップロードください。
     </div>
@@ -210,7 +215,7 @@
     </div>
 
     <div class="stats" id="stats"></div>
-    <div id="status" class="status"></div>
+    <div role="status" id="status" class="status"></div>
 
     <main id="root"></main>
 
@@ -300,6 +305,7 @@
     }
 
     function render() {
+      const hasSubmission = Object.keys(submitted).length > 0;
       const root = document.getElementById('root');
       root.innerHTML = '';
 
@@ -364,6 +370,12 @@
 
           const k = keyFor(item);
           select.dataset.key = k;
+          const pending = hasSubmission && !Object.hasOwn(submitted, k);
+          if (pending) {
+            card.classList.add('pending');
+            lab.textContent = '未提出';
+          }
+          select.setAttribute('aria-label', item.presenter + (pending ? ' 未提出' : ' 評価'));
 
           // 選択肢を作成
           const options = [
@@ -497,7 +509,9 @@
         inputs.forEach(el=>el.disabled=true);
         try{ submitted=await submitScores(marks); saveScores(submitted); render() }
         finally{inputs.forEach(el=>el.disabled=false)}
-        status.textContent='提出しました。未入力の項目は以前の評価が残ります。';
+        const remaining=document.querySelectorAll('#root .pending').length;
+        status.textContent='提出しました。リストに赤色で表示された未提出の項目がないかご確認ください。（未提出：'+remaining+'件）';
+        alert(status.textContent);
       }catch(e){status.textContent='提出できませんでした。'+e.message}
       finally{btn.disabled=false}
     }
